@@ -1,0 +1,4 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+let src=fs.readFileSync('brain.js','utf8');let snippet=src.slice(src.indexOf('const BrainMath='),src.indexOf('const brain=')).replace('const BrainMath=','globalThis.BrainMath=');let sandbox={};vm.createContext(sandbox);vm.runInContext(snippet,sandbox);let M=sandbox.BrainMath;
+for(let a=0;a<6;a++)for(let i=0;i<180;i++){let p=M.regionPoint(a,i,180,'test-'+i);assert.ok([p.x,p.y,p.z].every(Number.isFinite));let q=M.project(p,Math.PI/4,.2,150,400,500);assert.ok([q.x,q.y,q.z,q.k].every(Number.isFinite));assert.ok(q.k>0)}
+let p={x:1,y:0,z:0};assert.notEqual(M.project(p,0,0,100,400,400).x,M.project(p,Math.PI/2,0,100,400,400).x);assert.equal(M.hash('same'),M.hash('same'));assert.notEqual(M.hash('same'),M.hash('other'));assert.equal(M.clamp(8,0,5),5);console.log('Geometría 3D, proyección, dispersión y límites OK (1080 posiciones)');
