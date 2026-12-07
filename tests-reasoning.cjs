@@ -1,0 +1,21 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),{performance}=require('node:perf_hooks'),R=require('./reasoning.js');
+const pack=JSON.parse(fs.readFileSync(process.argv[2]||'../CESAR-MEMORY-PACK-1.0.json','utf8'));let count=0;
+function test(s,f){f();count++;console.log('OK '+s)}
+const n=(id,area,title,body,tags=[],links=[])=>({id,area,title,body,tags,links,state:'Activo',source:'Prueba'});
+const a=n('a','Meriva','Compresor de cabina','Compresor, refrigerante y fuga',['compresor','refrigerante']);const b=n('b','HVAC','Compresor de refrigeración','Compresor y refrigerante',['compresor','refrigerante']);const c=n('c','Meriva','Compresor antiguo','Compresor y refrigerante',['compresor','refrigerante']);
+const base=()=>structuredClone([a,b,c]);
+test('Coincidencia específica entre áreas',()=>{let r=R.discover(base());assert.ok(r.proposals.some(p=>p.key==='a|b'));assert.ok(!r.proposals.some(p=>p.key==='a|c'));});
+test('Acentos, sinónimos y URLs',()=>{assert.deepEqual(R.terms('Compresóres simulación https://sitio.test/secreto'),['compresor','simulador']);});
+test('Enlace existente en cualquier sentido',()=>{let d=base();d[1].links=['a'];assert.ok(!R.discover(d).proposals.some(p=>p.key==='a|b'));});
+test('Asociación aprendida ya registrada',()=>assert.ok(!R.discover(base(),{'b|a':.2}).proposals.some(p=>p.key==='a|b')));
+test('Archivadas, índices, plantillas y notas vacías',()=>{let d=base();d[0].state='Archivado';d[2].tags=['índice'];assert.equal(R.discover(d).scanned,1);assert.equal(R.discover(d).total,0);assert.equal(R.eligible({...a,source:'Plantilla inicial'}),false);assert.ok(!R.eligible({...a,body:''}));});
+test('Palabras genéricas no crean conexiones',()=>assert.equal(R.discover([n('a','Meriva','Trabajo mantenimiento','Trabajo y mantenimiento'),n('b','HVAC','Trabajo mantenimiento','Trabajo y mantenimiento')]).total,0));
+test('Filtro y descarte de sesión',()=>{let d=base();assert.equal(R.discover(d,{}, {area:'Personal'}).total,0);assert.ok(!R.discover(d,{}, {ignored:['a|b']}).proposals.some(p=>p.key==='a|b'));});
+test('Sin modificaciones durante análisis',()=>{let before=JSON.stringify(pack);R.discover(pack.notes,pack.pairs);assert.equal(JSON.stringify(pack),before);});
+test('Aprobar una sola sinapsis; contenido intacto',()=>{let d=base(),p=R.discover(d).proposals.find(p=>p.key==='a|b');let before=structuredClone(d);R.apply(d,{},p);assert.equal(d.reduce((s,n)=>s+n.links.length,0),1);d.forEach((n,i)=>assert.equal(n.body,before[i].body));assert.throws(()=>R.apply(d,{},p),/ya existe/);});
+test('Propuesta inválida o eliminada no escribe',()=>{let d=base(),p=R.discover(d).proposals.find(p=>p.key==='a|b');d=d.filter(n=>n.id!=='a');let before=JSON.stringify(d);assert.throws(()=>R.apply(d,{},p));assert.equal(JSON.stringify(d),before);});
+test('Evidencias explicables y reales',()=>{let d=base();for(let p of R.discover(d).proposals)for(let e of p.evidence){assert.ok(e.a&&e.b);for(let id of [p.a,p.b]){let n=d.find(n=>n.id===id);assert.ok(R.terms([n.title,n.body,...n.tags].join(' ')).includes(e.term));}}});
+test('Resultado reproducible y límite de tarjetas',()=>{assert.deepEqual(R.discover(pack.notes,pack.pairs),R.discover(pack.notes,pack.pairs));assert.ok(R.discover(pack.notes,pack.pairs,{limit:2}).proposals.length<=2);});
+test('Worker ejecuta motor y conserva ID',()=>{let message;let env={self:{postMessage:p=>message=p},importScripts:()=>{},Reasoning:R};vm.createContext(env);vm.runInContext(fs.readFileSync('reasoning-worker.js','utf8'),env);env.self.onmessage({data:{id:17,notes:base(),pairs:{},opts:{}}});assert.equal(message.id,17);assert.ok(message.result.total>0);});
+const result=R.discover(pack.notes,pack.pairs);const durations=Array.from({length:30},()=>{let t=performance.now();R.discover(pack.notes,pack.pairs);return performance.now()-t}).sort((a,b)=>a-b);console.log(`${count} pruebas superadas · ${result.scanned} notas elegibles · ${result.total} candidatas · mediana Node ${durations[15].toFixed(2)} ms`);

@@ -1,49 +1,32 @@
-# CESAR NEUROMAP OS 4.1 — COGNITIVE CORE / LOCAL INTELLIGENCE (fase 2)
+# CESAR NEUROMAP OS 4.2 — NEURAL REASONING (fase 3)
 
-Actualización estática de FOUNDATION 4.0. No contiene una base de conocimientos personal, claves API, rastreadores, bibliotecas CDN ni servicios remotos. La base IndexedDB y el respaldo JSON v1 se conservan sin cambios. El motor local es extractivo, no un LLM, y no verifica hechos ni puede garantizar que una coincidencia semántica conteste la pregunta. No crea ni modifica memorias, sinapsis, vistas ni historial al consultar.
+Aplicación estática para GitHub Pages, sin rastreadores, API ni servidor propio. Requiere navegador moderno con IndexedDB, Canvas y Web Workers. Conserva el esquema JSON v1 y la base IndexedDB `cesar-neuromap-core-v1` de FOUNDATION. Este paquete no incluye memorias privadas.
 
-## Actualizar
+## Actualización
+1. En 4.1, exporta un respaldo JSON desde Datos y guárdalo fuera del navegador. No publiques el respaldo en GitHub.
+2. Descomprime este ZIP en tu dispositivo. Sube su contenido a la raíz del mismo repositorio, reemplazando archivos anteriores. Conserva la misma URL y origen.
+3. Cierra otras pestañas de la aplicación; abre 4.2 después de publicar. Verifica IndexedDB y las cantidades de memorias y enlaces. No borres los datos del navegador.
+4. Si falla algo, exporta un respaldo y revisa Datos. No restaures versiones antiguas de la base sin comprobar qué cambios se perderían.
 
-1. En 4.0, exportar un respaldo JSON y conservarlo fuera de GitHub. Anotar número de memorias y conexiones.
-2. Descomprimir el ZIP y subir todos sus archivos a la raíz del mismo repositorio. No importar el MEMORY PACK de nuevo, no vaciar almacenamiento ni desinstalar la PWA.
-3. Esperar la publicación de Pages; cerrar pestañas viejas y abrir la aplicación. Comprobar `v4.1 · FASE 2` en encabezado. Si muestra 4.0, comprobar Actions, cerrar y reabrir. No borrar datos del sitio.
-4. Datos → Verificar IndexedDB; confirmar mismos datos, exportar un nuevo JSON si es necesario.
-5. Abrir Consulta y efectuar las pruebas de aceptación abajo. Dejar cargar online una vez para que el nuevo service worker precachee también el motor y su Worker.
+## Sinapsis
+Entra a Sinapsis → Analizar conexiones. Puedes filtrar por cualquiera de las áreas de origen/destino. El motor busca coincidencias léxicas normalizadas de títulos, etiquetas y texto, con ponderación por rareza y términos específicos. No es un modelo generativo ni prueba causalidad. Omite índices, plantillas, archivadas, enlaces directos y pares aprendidos ya registrados (incluso si su peso actual es bajo). Prioriza propuestas con dos términos anclados o un término específico y raro presente en títulos/etiquetas de ambas notas. Descarta URLs y términos genéricos; pueden quedar falsos positivos. Las notas completas se consultan en la memoria original.
 
-## Cómo consulta
+- Ver neuronas: línea amarilla discontinua temporal en 3D, no guardada, hasta 6.5 s. Requiere que ambos nodos estén en la vista de hasta 180 memorias.
+- Aprobar sinapsis: confirma el diálogo; añade un enlace directo mediante la transacción IndexedDB existente. No altera el texto de notas, no añade memorias, no guarda por adelantado. Si otra pestaña modificó la base, la transacción rechaza el guardado. La revisión anterior se conserva según FOUNDATION.
+- Descartar: oculta la propuesta durante la sesión; no escribe datos. Restablecer descartes permite verla otra vez. Los descartes se pierden al recargar deliberadamente para no cambiar el formato del respaldo.
+- Para eliminar una sinapsis aprobada, edita los enlaces de la memoria de origen o usa la revisión anterior solo si no necesitas conservar cambios posteriores.
 
-- Las palabras se normalizan (acentos, variantes expresamente definidas, algunos plurales), se filtran por área opcional y se ponderan títulos, etiquetas, contenido y estado mediante frecuencia documental. La inferencia automática de área es heurística; puede sobrelimitar una búsqueda. Se puede seleccionar un área manualmente o reformular la consulta.
-- Se requieren todos los términos temáticos en una misma memoria para mostrarla como evidencia. Las preguntas de precio, fecha y kilometraje aplican filtros de patrones en los fragmentos. Esto NO demuestra que un valor se refiera exactamente al objeto preguntado o sea el más reciente. No se extraen ni inventan valores para rellenar una respuesta. Preguntas complejas, sinónimos no cubiertos y vocabulario ambiguo pueden generar falsos negativos o resultados poco pertinentes.
-- Se muestran hasta cinco coincidencias directas, con textos literales, rangos de caracteres, identificador de memoria, fecha de edición, estado, fuente declarada y advertencias de revisión. Notas archivadas e índices de inicio se excluyen. Para notas largas se muestran hasta dos fragmentos; abrir la nota para leer contexto completo.
-- Las coincidencias parciales y asociaciones existentes se muestran separadamente, nunca en el contexto de evidencia. La ausencia de coincidencias suficientes produce «No encontré nada». No equivale a afirmar que el dato no exista en absoluto.
-- El Worker se inicia al consultar y termina al responder o cancelar. No añade trabajo al ciclo de animación de brain.js. Si el Worker falla, se muestra el error; no se recurre a internet. El contexto exportable aplica la máscara de secretos anterior (es heurística, no garantiza eliminación de datos sensibles); revisar antes de compartir.
-- Los botones de activación y lectura reutilizan la interfaz anterior. La lectura requiere una voz local en español. Dictado, IA remota, sugerencias de conexiones nuevas y aprobación de borradores quedan para las siguientes fases.
+El análisis se ejecuta en un Worker bajo demanda; al salir de Sinapsis se cancela un análisis en curso. No hay escaneo por frame. Límites: primeras 400 palabras únicas normalizadas de cada cuerpo, máximo 50 documentos por término, máximo 60,000 pares candidatos, hasta 24 tarjetas; no es una exploración exhaustiva. Se omiten palabras muy frecuentes. En 3D se añade únicamente una rama de dibujo para una vista previa activa y una comprobación de expiración; no se modifica la geometría, el presupuesto de frames ni la calidad automática. No se ha medido el FPS en Android.
 
 ## Archivos
-
-Nuevos: cognitive.js (motor puro), cognitive-worker.js (ejecución aislada), cognitive-ui.js (citas y consulta), tests-cognitive.cjs y tests-cognitive-ui.cjs. Cambios: index.html, upgrade.js (arranque y sustitución del manejador anterior), style.css (solo estilos de consulta), sw.js y manifest.webmanifest (versionado y recursos offline). app.js, storage.js, brain.js, engine.js y extras.js son idénticos a 4.0. FOUNDATION.md y TEST-FOUNDATION.md conservan la documentación previa.
+Nuevos: reasoning.js, reasoning-worker.js, reasoning-ui.js, tests-reasoning.cjs, tests-reasoning-ui.cjs. Actualizados: index.html, style.css, upgrade.js, brain.js (vista previa únicamente), cognitive-ui.js y cognitive-worker.js (versión URL), sw.js, manifest.webmanifest y documentación. storage.js, app.js, engine.js, extras.js, cognitive.js se conservan byte a byte.
 
 ## Pruebas de aceptación en Android
+- 50 memorias / 102 sinapsis antes de aprobar; análisis no cambia cantidades.
+- Vista previa discontinua sin guardado; regresa a Sinapsis y descarta una propuesta; no cambia la base.
+- Aprueba una propuesta válida y verifica el incremento de un enlace directo y su presencia en el mapa.
+- Cierra y reabre; verifica IndexedDB y el enlace. Exporta otro respaldo.
+- En modo avión, repite análisis y consulta; comprueba los FPS en el mismo modo gráfico anterior.
+- Si no hay resultados, usa otra área o añade notas manuales; no hay garantía de sugerencias en todas las áreas.
 
-1. Confirmar 50 memorias/102 sinapsis si no se hicieron otros cambios; verificar IndexedDB.
-2. «¿Cuándo fue la última afinación de mi Meriva?» → debe incluir nota Afinación Meriva 2005, 181,882 km y fuente. No interpretar otros textos como confirmación de fecha más reciente.
-3. «¿A qué kilometraje cambié la banda de distribución de mi Meriva?» → nota Banda de distribución: historial, aproximadamente 179,000 km.
-4. «¿Qué mantenimiento le falta a mi Meriva?» → nota Pendientes actualizados antes del viaje; comprobar estados reales.
-5. «¿Cuánto cuesta el filtro de cabina de mi Meriva?» → si tu base no tiene ese precio, debe abstenerse y mostrar parciales, sin inventar.
-6. «¿Cuántos caballos tiene mi Meriva?» → abstención si no se ha registrado ese dato.
-7. Abrir una fuente y verificar que coincide literalmente; volver a Consulta y activar el cerebro. Cambiar la pregunta debe limpiar la evidencia anterior.
-8. Comparar exportaciones JSON antes y después de consultar: las consultas no deben cambiar los datos. Si editas una nota deliberadamente habrá cambios esperados.
-9. Con el SW instalado y la aplicación ya cargada online, activar modo avión, cerrar/reabrir y hacer consultas. Verificar que se puede guardar una nota de prueba como en 4.0 y luego eliminarla de manera explícita.
-10. Comparar FPS con 4.0 en el mismo teléfono, vista, calidad y número de notas. No se garantiza 30 FPS sin medir.
-
-## Pruebas en Node (usar un respaldo privado, no subirlo a GitHub)
-
-```
-node tests-cognitive.cjs /ruta/privada/CESAR-MEMORY-PACK-1.0.json
-node tests-cognitive-ui.cjs /ruta/privada/CESAR-MEMORY-PACK-1.0.json
-node tests-storage.cjs /ruta/privada/CESAR-MEMORY-PACK-1.0.json
-node tests.cjs
-node tests-v3.cjs
-```
-
-Las primeras dos pruebas usan el contenido de MEMORY PACK 1.0 y esperan sus títulos y datos originales. Las pruebas UI/almacenamiento usan dobles; no certifican un navegador real. Ver TEST-RESULTS.md.
+Pruebas automatizadas: Node.js, scripts tests*.cjs. Para las que usan el MEMORY PACK, proporciona la ruta de tu archivo privado como argumento (las pruebas por defecto buscan ../CESAR-MEMORY-PACK-1.0.json). Los resultados son de lógica pura y dobles de DOM/Worker/IndexedDB; no equivalen a un ensayo real en Android. Consulta TEST-RESULTS.md. La siguiente fase, borradores de memoria, queda pendiente de aceptación.
