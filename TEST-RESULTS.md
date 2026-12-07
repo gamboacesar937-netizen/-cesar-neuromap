@@ -1,7 +1,7 @@
-# Fase 3 — resultados
-- 13 pruebas de motor/Worker: superadas (coincidencias, normalización, exclusiones, filtro, descarte, no mutación, aprobación, duplicados, obsolescencia lógica, evidencia y límites).
-- 5 pruebas de UI con DOM y Worker simulados: superadas (vista previa sin escritura, confirmación y aprobación; revisión obsoleta; cancelación al salir; fallo de guardado; descarte).
-- MEMORY PACK de referencia: 50 memorias, 44 elegibles tras excluir 6 índices; 9 sugerencias nuevas; mediana del análisis puro en Node 1.62 ms en esta prueba. No mide Android, clonación ni UI.
-- Regresión: 18 pruebas de consulta/Worker, 4 de UI de consulta, 8 de almacenamiento simulado, 12 del motor anterior y 1080 posiciones geométricas: superadas.
-- Sintaxis JavaScript: comprobada con node --check.
-- Navegador real: intento de Chromium con servidor local rechazado con ERR_BLOCKED_BY_ADMINISTRATOR. Vista previa gráfica, IndexedDB real, Service Worker offline y FPS en teléfono aún no verificados para esta versión.
+# Fase 4 — resultados
+- 14 pruebas de extracción/validación/Worker en Node: superadas.
+- 7 pruebas de integración con DOM, Worker y commit simulados: superadas.
+- Regresión: 12 del motor anterior, 1080 posiciones de geometría, almacenamiento simulado, 18 de consulta, 4 de UI de consulta, 13 de conexiones, 5 de UI de conexiones: superadas.
+- Sin cambios en storage.js, app.js, brain.js, engine.js, extras.js, cognitive.js, reasoning.js (comparación byte a byte).
+- Sintaxis JS, correspondencia de assets de caché e integridad ZIP verificadas.
+- Chromium: navegación local bloqueada (ERR_BLOCKED_BY_ADMINISTRATOR). IndexedDB real, funcionamiento offline y rendimiento Android quedan pendientes. Las pruebas de UI y Worker no representan una ejecución completa en navegador real.

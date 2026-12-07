@@ -1,7 +1,7 @@
 'use strict';
-const CACHE='cesar-neuromap-4.2-reasoning-1';
-const V='?v=4.2-f3';
-const ASSETS=['./','./index.html','./style.css'+V,'./storage.js'+V,'./app.js'+V,'./engine.js'+V,'./extras.js'+V,'./brain.js'+V,'./upgrade.js'+V,'./cognitive.js'+V,'./cognitive-ui.js'+V,'./cognitive-worker.js'+V,'./reasoning.js'+V,'./reasoning-ui.js'+V,'./reasoning-worker.js'+V,'./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+const CACHE='cesar-neuromap-4.3-drafts-1';
+const V='?v=4.3-f4';
+const ASSETS=['./','./index.html','./style.css'+V,'./storage.js'+V,'./app.js'+V,'./engine.js'+V,'./extras.js'+V,'./brain.js'+V,'./upgrade.js'+V,'./cognitive.js'+V,'./cognitive-ui.js'+V,'./cognitive-worker.js'+V,'./reasoning.js'+V,'./reasoning-ui.js'+V,'./reasoning-worker.js'+V,'./drafts.js'+V,'./drafts-ui.js'+V,'./drafts-worker.js'+V,'./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 const urls=new Set(ASSETS.map(a=>new URL(a,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil((async()=>{let c=await caches.open(CACHE);await c.addAll(ASSETS.map(a=>new Request(new URL(a,self.registration.scope),{cache:'reload'})));await self.skipWaiting();})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{await self.clients.claim();/* keep prior caches for old tabs; never touch IndexedDB */})()));
