@@ -1,7 +1,7 @@
 {
   "name": "CESAR NEUROMAP OS",
   "short_name": "Neuromap",
-  "description": "COGNITIVE CORE FOUNDATION · Memoria local con IndexedDB y cerebro Synaptic Life",
+  "description": "COGNITIVE CORE 4.1 · Consulta local con citas, IndexedDB y cerebro Synaptic Life",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
