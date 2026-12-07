@@ -1,27 +1,23 @@
-# CESAR NEUROMAP OS 4.3 — CONTROLLED MEMORY
-Fase 4. Actualización de la versión 4.2. GitHub Pages, mismo origen y repositorio.
+# CESAR NEUROMAP OS 4.4 — PERSONALITY
+Fase 5, actualización de 4.3. Mismo repositorio, mismo origen, GitHub Pages. Exporta primero tu respaldo JSON privado desde Datos. No borres los datos del sitio y no publiques respaldos. Sube los archivos descomprimidos a la raíz del repositorio existente. No se cambia el esquema de IndexedDB ni el formato de respaldo de memorias.
 
-## Antes de actualizar
-Exporta un JSON desde Datos, guárdalo en privado, descomprime este paquete y sube todos sus archivos al repositorio actual. No publiques el respaldo personal. No borres los datos del sitio. La clave, esquema, motor de IndexedDB y formato JSON de la base no cambian. En una instalación nueva aparecen las memorias de ejemplo; no se incluyen datos personales.
+## Identidad
+Abre Personalidad, escribe un nombre (máximo 40 caracteres), elige tono Técnico, Cercano o Directo, voz local en español, velocidad y altura. Probar voz utiliza los valores del formulario sin guardarlos. Guardar ajustes aplica la identidad a las consultas. Restablecer identidad restaura solo estos ajustes. Se guardan bajo `cesar.neuromap.personality.v1` en localStorage, separados de la clave antigua de memorias y de IndexedDB. No forman parte del JSON de memorias. Si falla el guardado se avisa y se conservan los anteriores.
 
-## Uso
-1. Abre Borradores. En modo conversación pega texto con roles `Usuario:` y `Asistente:` (también reconoce algunos nombres en español e inglés). Las respuestas del asistente y bloques sin rol reconocido se omiten. En modo apuntes propios separa cada nota con una línea en blanco. No hay acceso automático a conversaciones de ChatGPT ni otras apps.
-2. Pulsa Extraer borradores. El análisis local y conservador se ejecuta en un Web Worker. Los borradores son fragmentos literales, no hechos verificados; área y título son sugerencias editables. Máximo 60,000 caracteres por análisis, 30 borradores, 20,000 caracteres por nota. El contador avisa de bloques omitidos, duplicados o fuera de límite; divide textos grandes.
-3. Edita título, área, tipo, contenido, fuente y etiquetas. No pegues secretos ni datos sensibles. La detección de algunas palabras y patrones no garantiza privacidad. Las entradas sospechosas se omiten y se comprueban de nuevo al aprobar.
-4. Aprueba cada memoria y confirma. Se agrega únicamente esa nota, sin sinapsis automáticas. Si falla la escritura se conserva el borrador. No se sobrescribe ninguna memoria. Una revisión obsoleta se bloquea: copia las ediciones que quieras conservar y vuelve a analizar. Los descartes y Limpiar sesión no modifican la base.
-5. Los borradores y el texto de origen son temporales, no se incluyen en los respaldos y se pierden al recargar/cerrar normalmente (el navegador podría conservar el estado de formulario). Limpia la sesión cuando termines. Los datos aprobados se guardan en IndexedDB y se exportan con el respaldo normal.
+## Consulta y voz
+El tono cambia exclusivamente el encabezado y la frase introductoria; no modifica la recuperación, citas, fragmentos, abstención ni datos. Leer evidencia pronuncia títulos, fragmentos literales y fuentes registradas de hasta tres resultados; avisa si quedan más. No se lee automáticamente. Detener voz, cambiar vista, cambiar pregunta o invalidar resultados cancela la lectura propia. Solo se ofrecen voces en español con localService=true; no se eligen voces remotas ni se sustituye silenciosamente una voz explícita no disponible. La disponibilidad y la ejecución efectiva dependen del navegador y del motor de voz del dispositivo; comprueba en modo avión. Dictado desactivado: no se habilita reconocimiento remoto. Sin API ni clave ni nuevas llamadas de red.
 
-## Archivos
-- drafts.js: extracción, categorías, duplicados y validación antes de guardar.
-- drafts-worker.js: análisis bajo demanda, sin llamadas remotas.
-- drafts-ui.js: revisión, edición, descarte y aprobación individual mediante commit transaccional existente.
-- index.html, style.css, upgrade.js: interfaz e integración.
-- sw.js, manifest.webmanifest: versión y caché offline; referencias de workers actualizadas.
-- storage.js, app.js, brain.js, engine.js, extras.js, cognitive.js, reasoning.js: sin cambios.
+## Cambios
+personality.js (validación, selección de voces, presentación y texto para lectura), personality-ui.js (ajustes y reproducción), index.html y style.css (panel), upgrade.js (integración), cognitive-ui.js (encabezado y tono), sw.js, manifest.webmanifest, referencias de workers con versión nueva. No se modifican storage.js, app.js, brain.js, engine.js, extras.js, cognitive.js, reasoning.js, drafts.js. No hay cálculos de personalidad por cuadro.
 
-## Límites y pruebas de aceptación
-No es IA generativa ni verifica hechos. Puede omitir contenido válido o incluir frases irrelevantes. Los roles pegados pueden ser incorrectos. No hay rastreadores ni API añadida; no hay cifrado de base activa. El importador anterior de TXT/MD sigue siendo una acción explícita separada. La nueva sección no guarda borradores ni aprende automáticamente. No añade procesamiento por cuadro al cerebro; rendimiento Android no medido. El intento de navegador real fue bloqueado por ERR_BLOCKED_BY_ADMINISTRATOR.
+## Aceptación en Android
+1. Exporta JSON previo y confirma memorias y sinapsis sin cambios.
+2. Guarda NEXUS, tono Cercano, vuelve a abrir y comprueba persistencia de ajustes.
+3. Haz una consulta conocida: verifica encabezado, citas y texto original. Cambia tono y comprueba que las citas son iguales.
+4. Consulta desconocida: verifica «No encontré nada».
+5. Si hay voz local, prueba la lectura de evidencia y Detener voz, también en modo avión. Si no hay voz local, la interfaz debe avisar sin recurrir a una voz remota.
+6. Restablece identidad: verifica que las memorias no cambian.
+7. Comprueba FPS y funciones anteriores. No avances a fase 6 hasta validar.
 
-Verifica en el teléfono: memorias y enlaces anteriores, extracción sin escritura, edición, rechazo, aprobación individual (+1 memoria, +0 enlaces), persistencia tras recargar, búsqueda con fuente, modo avión y FPS. Exporta otro respaldo tras aprobar. No avances a fase 5 hasta validar.
-
-Documentación histórica: FOUNDATION.md, LOCAL-INTELLIGENCE.md, NEURAL-REASONING.md. Pruebas: `node tests-drafts.cjs`, `node tests-drafts-ui.cjs`, y scripts de regresión existentes. Algunas pruebas anteriores requieren el MEMORY PACK de referencia fuera del repositorio; no lo publiques.
+## Límites
+No es una nueva IA generativa. No añade memoria automática ni API. No se puede garantizar la ejecución local del motor de voz más allá de la información localService del navegador. El dictado no se activa. Ajustes separados no cifrados y no incluidos en respaldo de memorias. Prueba real Chromium bloqueada por ERR_BLOCKED_BY_ADMINISTRATOR; las pruebas de interfaz y almacenamiento son simuladas. Android, PWA offline y voz real pendientes. Consulte TEST-RESULTS.md, FOUNDATION.md, LOCAL-INTELLIGENCE.md, NEURAL-REASONING.md y CONTROLLED-MEMORY.md.

@@ -1,7 +1,7 @@
 {
   "name": "CESAR NEUROMAP OS",
   "short_name": "Neuromap",
-  "description": "COGNITIVE CORE 4.3 · Borradores aprobados, consulta local con citas e IndexedDB",
+  "description": "COGNITIVE CORE 4.4 · Personalidad local, borradores aprobados, consulta local con citas e IndexedDB",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

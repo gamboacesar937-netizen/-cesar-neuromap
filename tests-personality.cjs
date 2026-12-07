@@ -1,0 +1,15 @@
+'use strict';
+const a=require('node:assert/strict'),P=require('./personality.js');let n=0;function test(name,fn){fn();console.log('OK '+name);n++}const mem=new Map(),store={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v)};const local={voiceURI:'local-mx',lang:'es-MX',localService:true},other={voiceURI:'local-es',lang:'es-ES',localService:true},remote={voiceURI:'cloud',lang:'es-MX',localService:false},english={voiceURI:'en',lang:'en-US',localService:true};let voices=[remote,english,other,local];
+test('defaults',()=>a.deepEqual(P.load(store).settings,P.defaults));
+test('validation malformed preferences',()=>a.deepEqual(P.normalize({name:'  ',tone:'bad',rate:NaN,pitch:100,voice:123}),{...P.defaults,pitch:1.3}));
+test('bounded fields',()=>{let s=P.normalize({name:'x'.repeat(100),voice:'v'.repeat(800),rate:-1,pitch:0});a.equal(s.name.length,40);a.equal(s.voice.length,512);a.equal(s.rate,.75);a.equal(s.pitch,.7)});
+test('explicit save only separate key',()=>{mem.set('cesar.neuromap.v1','original');P.save(store,{name:'NEXUS',tone:'friendly',voice:'local-mx',rate:1.15});a.equal(P.load(store).settings.name,'NEXUS');a.equal(mem.get('cesar.neuromap.v1'),'original')});
+test('bad JSON does not overwrite',()=>{mem.set(P.KEY,'bad');a.ok(P.load(store).error);a.equal(mem.get(P.KEY),'bad')});
+test('storage failure surfaced',()=>a.throws(()=>P.save({setItem(){throw Error('quota')}},P.defaults)));
+test('only Spanish local voices',()=>a.deepEqual(P.eligible(voices),[other,local]));
+test('automatic Mexico preference',()=>a.equal(P.choose(voices,'').voiceURI,'local-mx'));
+test('no fallback to cloud or missing choice',()=>{a.equal(P.choose(voices,'cloud'),null);a.equal(P.choose([remote],''),null);a.equal(P.choose(voices,'missing'),null)});
+test('tone changes framing only',()=>{let x=P.framing({name:'NEXUS',tone:'friendly'},true),y=P.framing({name:'NEXUS',tone:'concise'},true);a.notEqual(x.intro,y.intro);a.equal(x.heading,y.heading)});
+test('abstention across tones',()=>{for(let tone of ['technical','friendly','concise'])a.match(P.framing({tone},false).heading,/No encontré nada/);a.equal(P.speech({}, {hits:[]}), '')});
+test('literal sources preserved',()=>{let result={hits:Array.from({length:4},(_,i)=>({n:{title:'Título '+i,source:'Origen '+i},snippets:[{text:'No se cambió pieza '+i}]}))};let old=JSON.stringify(result);let s=P.speech({tone:'friendly'},result);a.match(s,/Fuente 1: Título 0/);a.match(s,/No se cambió pieza 0/);a.match(s,/Origen 0/);a.match(s,/tres primeras fuentes/);a.doesNotMatch(s,/pieza 3/);a.equal(JSON.stringify(result),old)});
+console.log(`${n} pruebas de personalidad OK`);
