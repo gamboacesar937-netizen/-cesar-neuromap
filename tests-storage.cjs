@@ -1,0 +1,27 @@
+'use strict';
+// Deterministic transaction simulation. NOT a substitute for browser IndexedDB testing.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const source=fs.readFileSync(__dirname+'/storage.js','utf8')+'\n'+fs.readFileSync(__dirname+'/app.js','utf8');
+const records=new Map(),legacy=new Map(),queue=[];let running=false,failNext=false;
+function pump(){if(running||!queue.length)return;running=true;queue.shift()();}
+function mockTransaction(){let requests=[],draft,aborted=false,started=false;const t={error:null,objectStore(){return{get(k){let r={};requests.push(()=>{r.result=structuredClone(draft.get(k));r.onsuccess?.();});return r;},put(v){if(failNext){failNext=false;throw Error('Cuota simulada');}draft.set(v.id,structuredClone(v));}};},abort(){aborted=true;}};queue.push(()=>setImmediate(()=>{started=true;draft=new Map(records);try{for(const job of requests){if(aborted)break;job();}}catch(e){t.error=e;aborted=true;}if(aborted)t.onabort?.();else{records.clear();for(const [k,v] of draft)records.set(k,v);t.oncomplete?.();}running=false;pump();}));pump();return t;}
+const connection={objectStoreNames:{contains:()=>true},transaction:mockTransaction,close(){}};
+const indexedDB={open(){let r={result:connection};setImmediate(()=>r.onsuccess?.());return r;}};
+const localStorage={getItem:k=>legacy.get(k)??null,setItem:(k,v)=>legacy.set(k,String(v))};
+function context(){const nodes=new Map();let box={indexedDB,localStorage,crypto:webcrypto,console,TextEncoder,TextDecoder,setTimeout:()=>0,clearTimeout:()=>{},document:{getElementById(id){if(!nodes.has(id))nodes.set(id,{style:{},textContent:''});return nodes.get(id);}}};vm.createContext(box);vm.runInContext(source,box);return box;}
+const run=(c,s)=>vm.runInContext(s,c);const asJSON=x=>JSON.parse(JSON.stringify(x));
+async function main(){let a=context(),k='cesar.neuromap.v1';let data=process.argv[2]?JSON.parse(fs.readFileSync(process.argv[2],'utf8')):asJSON(run(a,'seed()'));let raw=JSON.stringify(data);legacy.set(k,raw);
+ await run(a,'initStorage()');assert.equal(run(a,'blocked'),false);assert.equal(run(a,'db.notes.length'),data.notes.length);assert.equal(run(a,'revision'),1);assert.equal(legacy.get(k),raw);assert.equal(records.get('migration').raw,raw);assert.deepEqual(asJSON(records.get('head').data),asJSON(run(a,'checked(JSON.parse(NMStorage.readLegacy()))')));console.log('Migración sin pérdida de campos, copia exacta antigua y verificación: OK');
+ let b=context();await run(b,'initStorage()');assert.equal(run(b,'revision'),1);
+ assert.equal(await run(a,'(async()=>{let x=clone();x.notes[0].body+=" prueba";return commit(x,"editada")})()'),true);assert.equal(records.get('head').rev,2);assert.equal(records.get('previous').rev,1);assert.equal(legacy.get(k),raw);
+ assert.equal(await run(b,'commit(clone(),"stale")'),false);assert.equal(run(b,'conflictMode'),true);assert.equal(records.get('head').rev,2);console.log('Guardado transaccional, checkpoint y rechazo de pestaña desactualizada: OK');
+ let c=context();await run(c,'initStorage()');assert.equal(run(c,'revision'),2);assert.ok(run(c,'db.notes[0].body.endsWith(" prueba")'));
+ const before=JSON.stringify(records.get('head'));failNext=true;assert.equal(await run(c,'commit(clone(),"cuota")'),false);assert.equal(JSON.stringify(records.get('head')),before);assert.equal(run(c,'revision'),2);console.log('Recarga simulada y reversión ante fallo de escritura: OK');
+ assert.throws(()=>run(c,'(()=>{let x=clone();x.notes[0].title="a".repeat(161);checked(x)})()'),/truncado/);assert.throws(()=>run(c,'(()=>{let x=clone();x.notes.push(x.notes[0]);checked(x)})()'),/duplicado/);assert.throws(()=>run(c,'(()=>{let x=clone();x.extra="unknown";checked(x)})()'),/compatible/);console.log('Validación rechaza truncamiento, duplicados e información desconocida: OK');
+ assert.equal(await run(c,'(async()=>{let p=await NMStorage.get("previous");return commit(checked(p.data),null)})()'),true);assert.equal(run(c,'revision'),3);assert.equal(run(c,'db.notes[0].body'),data.notes[0].body);assert.equal(records.get('previous').rev,2);console.log('Recuperación anterior y conservación de revisión reemplazada: OK');
+ legacy.set(k,raw+' ');assert.equal(await run(c,'commit(clone(),"legacy changed")'),false);assert.equal(run(c,'conflictMode'),true);assert.equal(records.get('head').rev,3);assert.equal(records.get('migration').raw,raw);console.log('Conflicto con versión anterior: OK');
+ let r=await run(c,'NMStorage.acceptLegacy(revision,NMStorage.readLegacy())');assert.equal(r.rev,4);assert.equal(records.get('migration').raw,raw);assert.equal(records.get('legacy').raw,raw+' ');console.log('Resolución explícita conserva la copia de migración: OK');
+ // Fresh storage with damaged old JSON: no seed or overwrite; explicit recovery from valid backup.
+ records.clear();legacy.set(k,'{bad-json');let d=context();await run(d,'initStorage()');assert.equal(run(d,'blocked'),true);assert.equal(records.has('head'),false);assert.equal(legacy.get(k),'{bad-json');assert.equal(await run(d,'commit(checked(seed()),null,{recover:true})'),true);assert.equal(records.get('migration').raw,'{bad-json');assert.equal(legacy.get(k),'{bad-json');console.log('Base antigua dañada: solo lectura y recuperación explícita: OK');
+ console.log('PRUEBAS DE ALMACENAMIENTO SIMULADO SUPERADAS. IndexedDB real / PWA Android pendientes.');}
+main().catch(e=>{console.error(e);process.exitCode=1});

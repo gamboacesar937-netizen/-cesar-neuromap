@@ -1,1 +1,8 @@
-const CACHE='cesar-neuromap-v3.1';const ASSETS=['./','./index.html','./style.css','./app.js','./engine.js','./extras.js','./brain.js','./upgrade.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('cesar-neuromap-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!ASSETS.some(a=>new URL(a,self.registration.scope).href===e.request.url))return;e.respondWith(caches.open(CACHE).then(async c=>{const hit=await c.match(e.request);if(hit)return hit;try{return await fetch(e.request)}catch(err){return Response.error()}}))});
+'use strict';
+const CACHE='cesar-neuromap-4.0-foundation-1';
+const V='?v=4.0-f1';
+const ASSETS=['./','./index.html','./style.css'+V,'./storage.js'+V,'./app.js'+V,'./engine.js'+V,'./extras.js'+V,'./brain.js'+V,'./upgrade.js'+V,'./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+const urls=new Set(ASSETS.map(a=>new URL(a,self.registration.scope).href));
+self.addEventListener('install',e=>e.waitUntil((async()=>{let c=await caches.open(CACHE);await c.addAll(ASSETS.map(a=>new Request(new URL(a,self.registration.scope),{cache:'reload'})));await self.skipWaiting();})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{await self.clients.claim();/* keep prior caches for old tabs; never touch IndexedDB */})()));
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!urls.has(e.request.url))return;e.respondWith((async()=>{let c=await caches.open(CACHE),hit=await c.match(e.request);return hit||fetch(e.request);})());});
